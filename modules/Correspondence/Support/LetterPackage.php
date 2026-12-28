@@ -189,7 +189,9 @@ class LetterPackage
     private function store(Letter $letter, Paket $package): void
     {
         $path = $letter->directory().'/'.$package->dosyaAdi();
-        Storage::disk('local')->put($path, $package->icerik());
+        if (! Storage::disk('local')->put($path, $package->icerik())) {
+            throw new PackageException('E-Yazışma paketi kaydedilemedi.');
+        }
         $letter->forceFill(['package_path' => $path])->save();
     }
 

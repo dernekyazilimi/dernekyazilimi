@@ -60,7 +60,7 @@
             </div>
 
             <h3 class="card-title mt-4">Zaman damgası</h3>
-            <p class="text-secondary small">İmza uygulaması, imzayı uzun süre doğrulanabilir kılmak için zaman damgası alır. Hesap bilgisi burada saklanır ve yalnız imza sırasında, tek kullanımlık imza bağlantısıyla uygulamaya iletilir. Boş bırakılırsa imza zaman damgasız atılır.</p>
+            <p class="text-secondary small">Zaman damgasını portal ekler ve hesabı sunucuda saklar. Hizmet tanımlıysa PDF ve 2.0 öncesi paket imzalarına zaman damgası eklenir. 2.x paket imzası ve elektronik mühür için hizmet zorunludur.</p>
             @php $timestamp = $settings->timestampService(); @endphp
             <div class="row">
                 <div class="col-md-6 mb-3">

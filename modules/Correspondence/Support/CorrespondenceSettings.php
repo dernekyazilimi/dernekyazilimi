@@ -80,8 +80,7 @@ class CorrespondenceSettings
     }
 
     /**
-     * Time-stamp service the signing application uses to make signatures
-     * long-lived; null when none is set.
+     * Server-side time-stamp service; null when none is set.
      *
      * @return array{url: string, user: ?string, password: ?string}|null
      */
