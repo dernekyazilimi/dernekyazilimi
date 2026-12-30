@@ -5,11 +5,17 @@ namespace Modules\Correspondence\Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Organization;
+use BahriCanli\EYazisma\Cades\Cades;
+use BahriCanli\EYazisma\Cades\CadesProfilDenetleyici;
+use BahriCanli\EYazisma\Cades\Der;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
+use BahriCanli\EYazisma\Enums\CadesProfili;
 use BahriCanli\EYazisma\Enums\PaketAsamasi;
 use BahriCanli\EYazisma\Enums\Surum;
 use BahriCanli\EYazisma\Model\TuzelSahis;
 use BahriCanli\EYazisma\Paket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -17,12 +23,16 @@ use Modules\Correspondence\Models\IncomingDocument;
 use Modules\Correspondence\Models\Letter;
 use Modules\Correspondence\Models\LetterSequence;
 use Modules\Correspondence\Models\SigningSession;
+use Modules\Correspondence\Support\CorrespondenceSettings;
 use Modules\Correspondence\Support\Numbering;
+use Modules\Correspondence\Tests\Support\BridgeTestPki;
 use Tests\TestCase;
 
 class CorrespondenceTest extends TestCase
 {
     use RefreshDatabase;
+
+    private static ?BridgeTestPki $bridgePki = null;
 
     protected function setUp(): void
     {
@@ -83,11 +93,35 @@ class CorrespondenceTest extends TestCase
     private function signPdf(Letter $letter, User $owner): string
     {
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/pdf/signing-link", ['signing_method' => 'application'])->assertSessionHasNoErrors()->getSession()->get('pdf-signing-link');
-        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'pdf')->json();
+        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'pdf')
+            ->assertJsonPath('profile', 'BES')->assertJsonMissingPath('timestamp')->json();
         $this->postJson($link, ['signature' => base64_encode('invalid CMS')])->assertUnprocessable();
-        $this->postJson($link, ['signature' => base64_encode($this->cmsSignature(base64_decode($session['content'])))])->assertOk();
+        $this->postJson($link, ['signature' => base64_encode($this->bridgePki()->sign(base64_decode($session['content'])))])->assertOk();
         $this->getJson($link)->assertNotFound();
         return Storage::disk('local')->get($letter->signedPdfPath());
+    }
+
+    private function bridgePki(): BridgeTestPki
+    {
+        $pki = self::$bridgePki ??= new BridgeTestPki;
+        $this->app->instance(SertifikaDenetleyici::class, $pki->checker());
+
+        return $pki;
+    }
+
+    private function fakeTimestamp(bool $failFirst = false): void
+    {
+        $pki = $this->bridgePki();
+        Http::preventStrayRequests()->fake([
+            BridgeTestPki::TSA_URL => function (HttpRequest $request) use ($pki, $failFirst) {
+                static $calls = 0;
+                if (++$calls === 1 && $failFirst) {
+                    return Http::response('', 503);
+                }
+
+                return Http::response($pki->gonder($request->url(), $request->body()));
+            },
+        ]);
     }
 
     private function cmsSignature(string $content, array $subject = ['commonName' => 'Test signer']): string
@@ -498,21 +532,27 @@ class CorrespondenceTest extends TestCase
 
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->getSession()->get('signing-link');
         auth()->logout();
-        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'signature')->assertJsonPath('profile', 'BES')->json();
-        $this->postJson($link, ['signature' => base64_encode("\x30\x82".base64_decode($session['content']))])->assertOk()->assertJsonPath('complete', true);
+        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'signature')->assertJsonPath('profile', 'BES')->assertJsonMissingPath('timestamp')->json();
+        $this->postJson($link, ['signature' => base64_encode($this->bridgePki()->sign(base64_decode($session['content'])))])->assertOk()->assertJsonPath('complete', true);
 
         $package = Paket::icerikten(Storage::disk('local')->get($letter->package_path));
         $this->assertSame(PaketAsamasi::Tamamlandi, $package->asama());
         $this->assertSame([], array_map('strval', $package->dogrula()->bulgular));
         $this->assertNull($package->muhur());
+        $this->assertSame(CadesProfili::Bes, CadesProfilDenetleyici::incele($package->imza())[0]->ulasilan());
 
         // Complete without a seal; one may still be added.
         $this->actingAs($owner)->get("/admin/correspondence/{$letter->id}")->assertSee('Paket tamamlandı')->assertSee('isteğe bağlı')->assertSee('İmza uygulamasıyla mühürle')->assertSee('.eyp indir');
 
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->getSession()->get('signing-link');
         auth()->logout();
-        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'seal')->assertJsonPath('profile', 'A')->assertJsonPath('filename', 'NihaiOzet.xml')->json();
-        $this->postJson($link, ['signature' => base64_encode("\x30\x82".base64_decode($session['content']))])->assertOk();
+        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'seal')->assertJsonPath('profile', 'BES')->assertJsonMissingPath('timestamp')->assertJsonPath('filename', 'NihaiOzet.xml')->json();
+        $seal = base64_encode($this->bridgePki()->sign(base64_decode($session['content'])));
+        $this->postJson($link, ['signature' => $seal])->assertUnprocessable()->assertJsonPath('message', 'Bu adım için yazışma ayarlarında bir zaman damgası hizmeti tanımlanmalıdır.');
+        $this->getJson($link)->assertOk();
+        app(CorrespondenceSettings::class)->saveTimestampService(BridgeTestPki::TSA_URL, null, null);
+        $this->fakeTimestamp();
+        $this->postJson($link, ['signature' => $seal])->assertOk()->assertJsonPath('complete', true);
 
         $package = Paket::icerikten(Storage::disk('local')->get($letter->package_path));
         $this->assertNotNull($package->muhur());
@@ -520,15 +560,22 @@ class CorrespondenceTest extends TestCase
         $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->assertForbidden();
         $this->actingAs($owner)->delete("/admin/correspondence/{$letter->id}/package")->assertForbidden();
 
-        // With the time-stamp service set, the signature of the old layout is asked time-stamped.
-        app(Organization::class)->save(['name' => 'Örnek Derneği', 'correspondence_tsa_url' => 'http://zd.example.org', 'correspondence_package_generation' => '2', 'mersis_no' => '0123456789012345']);
+        // The portal timestamps PDF and old-layout signatures when configured.
+        app(Organization::class)->save(['name' => 'Örnek Derneği', 'correspondence_package_generation' => '2', 'mersis_no' => '0123456789012345']);
         $other = $this->numbered($owner);
-        $this->signPdf($other, $owner);
+        $pdf = $this->signPdf($other, $owner);
+        $this->assertSame(1, preg_match('/\/Contents <([0-9a-f]+)>/', $pdf, $placeholder));
+        $this->assertStringContainsString(bin2hex(Der::oid(Cades::ZAMAN_DAMGASI)), $placeholder[1]);
+        Http::assertSentCount(3);
         $this->actingAs($owner)->get("/admin/correspondence/{$other->id}")->assertSee('value="2" checked', false);
         $this->actingAs($owner)->post("/admin/correspondence/{$other->id}/package", ['generation' => '1']);
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$other->id}/package/signing-link")->getSession()->get('signing-link');
-        $this->getJson($link)->assertJsonPath('profile', 'T');
-        $this->assertSame('Örnek Derneği', Paket::icerikten(Storage::disk('local')->get($other->fresh()->package_path))->ustveri()->olusturan->gorunenAd());
+        $session = $this->getJson($link)->assertOk()->assertJsonPath('profile', 'BES')->assertJsonMissingPath('timestamp')->json();
+        $this->postJson($link, ['signature' => base64_encode($this->bridgePki()->sign(base64_decode($session['content'])))])
+            ->assertOk()->assertJsonPath('complete', true);
+        $package = Paket::icerikten(Storage::disk('local')->get($other->fresh()->package_path));
+        $this->assertSame('Örnek Derneği', $package->ustveri()->olusturan->gorunenAd());
+        $this->assertSame(CadesProfili::T, CadesProfilDenetleyici::incele($package->imza(), $this->bridgePki()->checker())[0]->ulasilan());
     }
 
     public function test_a_finished_letter_is_uploaded_as_a_pdf_with_its_own_number(): void
@@ -628,11 +675,11 @@ class CorrespondenceTest extends TestCase
         $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package", ['generation' => '2']);
         $this->actingAs($this->userWith(['correspondence.view']))->post("/admin/correspondence/{$letter->id}/package/signing-link")->assertForbidden();
 
-        $this->actingAs($owner)->put('/admin/correspondence/settings', ['number_format' => '{yil}/{sira}', 'start_number' => 1, 'tsa_url' => 'http://zd.example.org', 'tsa_user' => '1234', 'tsa_password' => 'gizli'])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->put('/admin/correspondence/settings', ['number_format' => '{yil}/{sira}', 'start_number' => 1, 'tsa_url' => BridgeTestPki::TSA_URL, 'tsa_user' => '1234', 'tsa_password' => 'gizli'])->assertSessionHasNoErrors();
         $this->assertNotSame('gizli', app(Organization::class)->get('correspondence_tsa_password'));
-        $this->actingAs($owner)->get('/admin/correspondence/settings')->assertOk()->assertSee('http://zd.example.org')->assertDontSee('gizli');
+        $this->actingAs($owner)->get('/admin/correspondence/settings')->assertOk()->assertSee(BridgeTestPki::TSA_URL)->assertDontSee('gizli');
         // An empty password keeps the stored one.
-        $this->actingAs($owner)->put('/admin/correspondence/settings', ['number_format' => '{yil}/{sira}', 'start_number' => 1, 'tsa_url' => 'http://zd.example.org', 'tsa_user' => '1234'])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->put('/admin/correspondence/settings', ['number_format' => '{yil}/{sira}', 'start_number' => 1, 'tsa_url' => BridgeTestPki::TSA_URL, 'tsa_user' => '1234'])->assertSessionHasNoErrors();
 
         $first = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->assertSessionHas('signing-link')->getSession()->get('signing-link');
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->getSession()->get('signing-link');
@@ -644,18 +691,33 @@ class CorrespondenceTest extends TestCase
 
         // A newer link replaces the older one.
         $this->getJson($first)->assertNotFound()->assertJsonPath('message', 'İmza bağlantısı geçersiz ya da süresi dolmuş.');
-        $this->getJson(preg_replace('/.$/', 'x', $link))->assertNotFound();
+        $this->getJson(substr($link, 0, -1).(str_ends_with($link, 'x') ? 'y' : 'x'))->assertNotFound();
 
         $session = $this->getJson($link)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertJsonPath('step', 'signature')->assertJsonPath('profile', 'XL')->assertJsonPath('filename', 'PaketOzeti.xml')
+            ->assertJsonPath('step', 'signature')->assertJsonPath('profile', 'BES')->assertJsonPath('filename', 'PaketOzeti.xml')
             ->assertJsonPath('document_no', $letter->document_no)->assertJsonPath('subject', 'Şenlik daveti')
-            ->assertJsonPath('timestamp', ['url' => 'http://zd.example.org', 'user' => '1234', 'password' => 'gizli'])->json();
+            ->assertJsonMissingPath('timestamp')->assertDontSee('gizli')->json();
         $digest = base64_decode($session['content']);
         $this->assertStringContainsString('<PaketOzeti', $digest);
 
         $this->postJson($link, ['signature' => '***'])->assertStatus(422);
         $this->postJson($link, [])->assertStatus(422);
-        $this->postJson($link, ['signature' => base64_encode("\x30\x82".$digest)])->assertOk()->assertJsonPath('complete', false);
+        $this->fakeTimestamp(failFirst: true);
+        $this->postJson($link, ['signature' => base64_encode($this->bridgePki()->sign('wrong digest'))])->assertUnprocessable();
+        $this->postJson($link, ['signature' => base64_encode($this->cmsSignature($digest))])
+            ->assertUnprocessable()->assertJsonPath('message', 'İmzacı sertifikasının zinciri veya iptal durumu doğrulanamadı.');
+        Http::assertNothingSent();
+        $bes = $this->bridgePki()->sign($digest);
+        $signed = ['signature' => base64_encode($bes)];
+        $this->postJson($link, $signed)->assertUnprocessable()->assertDontSee('gizli');
+        $this->getJson($link)->assertOk();
+        $this->assertNull(Paket::icerikten(Storage::disk('local')->get($letter->fresh()->package_path))->imza());
+        $this->postJson($link, $signed)->assertOk()->assertJsonPath('complete', false);
+
+        $package = Paket::icerikten(Storage::disk('local')->get($letter->fresh()->package_path));
+        $checker = $this->bridgePki()->checker();
+        $this->assertSame(CadesProfili::XUzun, CadesProfilDenetleyici::incele($package->imza(), $checker)[0]->ulasilan());
+        $this->assertSame(Cades::imzaciBilgileri($bes)[0]['imzaDegeri'], Cades::imzaciBilgileri($package->imza())[0]['imzaDegeri']);
 
         // The link is spent; the seal needs a new one.
         $this->getJson($link)->assertNotFound();
@@ -664,16 +726,46 @@ class CorrespondenceTest extends TestCase
         $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->getSession()->get('signing-link');
         auth()->logout();
 
-        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'seal')->assertJsonPath('profile', 'A')->assertJsonPath('filename', 'NihaiOzet.xml')->json();
+        $session = $this->getJson($link)->assertOk()->assertJsonPath('step', 'seal')->assertJsonPath('profile', 'BES')->assertJsonMissingPath('timestamp')->assertJsonPath('filename', 'NihaiOzet.xml')->json();
         $this->travel(SigningSession::LIFETIME + 1)->minutes();
         $this->getJson($link)->assertNotFound();
         $this->travelBack();
-        $this->postJson($link, ['signature' => base64_encode("\x30\x82".base64_decode($session['content']))])->assertOk()->assertJsonPath('complete', true);
+        $this->postJson($link, ['signature' => base64_encode($this->bridgePki()->sign(base64_decode($session['content'])))])->assertOk()->assertJsonPath('complete', true);
 
         $package = Paket::icerikten(Storage::disk('local')->get($letter->fresh()->package_path));
         $this->assertSame(PaketAsamasi::Tamamlandi, $package->asama());
         $this->assertTrue($package->dogrula()->gecerli());
+        $this->assertSame(CadesProfili::A, CadesProfilDenetleyici::incele($package->muhur(), $checker)[0]->ulasilan());
+        Http::assertSentCount(4);
+        Http::assertSent(fn (HttpRequest $request) => $request->url() === BridgeTestPki::TSA_URL
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('1234:gizli')));
         $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/package/signing-link")->assertForbidden();
+    }
+
+    public function test_a_pdf_link_replaced_during_timestamping_cannot_save_a_signature(): void
+    {
+        $owner = $this->owner();
+        $letter = $this->numbered($owner);
+        $link = $this->actingAs($owner)->post("/admin/correspondence/{$letter->id}/pdf/signing-link", ['signing_method' => 'application'])
+            ->getSession()->get('pdf-signing-link');
+        $session = $this->getJson($link)->assertOk()->json();
+        $pki = $this->bridgePki();
+        app(CorrespondenceSettings::class)->saveTimestampService(BridgeTestPki::TSA_URL, null, null);
+
+        $replacement = null;
+        Http::preventStrayRequests()->fake([
+            BridgeTestPki::TSA_URL => function (HttpRequest $request) use ($pki, $letter, $owner, &$replacement) {
+                [, $replacement] = SigningSession::issue($letter, SigningSession::PDF, $owner);
+
+                return Http::response($pki->gonder($request->url(), $request->body()));
+            },
+        ]);
+
+        $this->postJson($link, ['signature' => base64_encode($pki->sign(base64_decode($session['content'])))])
+            ->assertConflict();
+        Storage::disk('local')->assertMissing($letter->signedPdfPath());
+        $this->getJson($link)->assertNotFound();
+        $this->getJson(route('correspondence.signing', $replacement))->assertOk();
     }
 
     public function test_wordpress_verification_api_only_returns_public_numbered_letter_details(): void

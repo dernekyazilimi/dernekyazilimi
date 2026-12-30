@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The library's OCSP, CRL and issuer-certificate requests, made with Laravel's
+ * The library's certificate and time-stamp requests, made with Laravel's
  * client so tests fake them with Http::fake().
  *
  * CRLs are kept on disk: a copy is fresh for six hours and, when the authority
@@ -26,6 +26,10 @@ class CertificateHttpClient implements HttpIstemci
     private const STALE_SECONDS = 3 * 86400;
 
     private const CRL_TIMEOUT = 300;
+
+    public function __construct(private bool $followPostRedirects = true)
+    {
+    }
 
     public function getir(string $adres): string
     {
@@ -53,7 +57,7 @@ class CertificateHttpClient implements HttpIstemci
 
     public function gonder(string $adres, string $govde, array $basliklar = []): string
     {
-        return $this->answer($adres, fn () => Http::timeout(15)->withHeaders($basliklar)
+        return $this->answer($adres, fn () => Http::timeout(15)->withOptions(['allow_redirects' => $this->followPostRedirects])->withHeaders($basliklar)
             ->withBody($govde, $basliklar['Content-Type'] ?? 'application/octet-stream')
             ->post($adres));
     }
@@ -119,7 +123,7 @@ class CertificateHttpClient implements HttpIstemci
             throw new EYazismaException("Could not connect to $url.", previous: $exception);
         }
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             throw new EYazismaException("$url did not answer (HTTP {$response->status()}).");
         }
 
