@@ -166,6 +166,7 @@ return [
          * Package Service Providers...
          */
         NotificationChannels\Netgsm\NetgsmServiceProvider::class,
+        NotificationChannels\Corvass\CorvassServiceProvider::class,
         BahriCanli\TCKimlikServiceProvider::class,
 
         /*

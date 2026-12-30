@@ -39,6 +39,32 @@ return [
         'timeout'    => 30,
     ],
 
+    // Corvass SMS API. Keys are capitalised ("Corvass") because the
+    // bahricanli/corvass package reads them verbatim.
+    'Corvass' => [
+        'client'     => 'http',
+        'http'       => [
+            'endpoint' => env('CORVASS_HTTP_ENDPOINT'),
+        ],
+        'username'   => env('CORVASS_USERNAME'),
+        'password'   => env('CORVASS_PASSWORD'),
+        'originator' => env('CORVASS_ORGINATOR'), // Sender name, exactly as registered.
+        'timeout'    => 30,
+    ],
+
+    // JetSms SMS API. Keys are capitalised ("JetSms") because the
+    // bmericc/jet-sms package reads them verbatim.
+    'JetSms' => [
+        'client'     => 'http',
+        'http'       => [
+            'endpoint' => env('JETSMS_HTTP_ENDPOINT', 'https://service.jetsms.com.tr/SMS-Web/HttpSmsSend'),
+        ],
+        'username'   => env('JETSMS_USERNAME'),
+        'password'   => env('JETSMS_PASSWORD'),
+        'originator' => env('JETSMS_ORGINATOR'), // Sender name, exactly as registered.
+        'timeout'    => 30,
+    ],
+
     // Human check of the public payment forms; off while either key is empty.
     'turnstile' => [
         'site_key' => env('TURNSTILE_SITE_KEY'),

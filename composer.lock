@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e76fef16030f80662b2f2d82015ca1ab",
+    "content-hash": "402605ba566e42148270183a8be45ba7",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -60,6 +60,115 @@
                 "source": "https://github.com/Bacon/BaconQrCode/tree/v3.1.1"
             },
             "time": "2026-04-05T21:06:35+00:00"
+        },
+        {
+            "name": "bahricanli/corvass",
+            "version": "1.2.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bahricanli/corvass.git",
+                "reference": "da78f1c93a2dcf5bbbffea16d8577a0668c3cfd3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bahricanli/corvass/zipball/da78f1c93a2dcf5bbbffea16d8577a0668c3cfd3",
+                "reference": "da78f1c93a2dcf5bbbffea16d8577a0668c3cfd3",
+                "shasum": ""
+            },
+            "require": {
+                "bahricanli/corvass-php": "^1.1",
+                "illuminate/notifications": ">=5.4",
+                "illuminate/queue": ">=5.4",
+                "illuminate/support": ">=5.4",
+                "php": ">=7.4"
+            },
+            "require-dev": {
+                "mockery/mockery": "^0.9.5",
+                "phpunit/phpunit": "4.*"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "NotificationChannels\\Corvass\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Bahri Meriç Canlı",
+                    "email": "bahri@bahri.info",
+                    "homepage": "https://www.bahri.info",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Hilmi Erdem KEREN",
+                    "email": "erdemkeren@gmail.com",
+                    "homepage": "http://www.erdemkeren.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Sends SMS using Corvass API",
+            "homepage": "https://github.com/bahricanli/corvass",
+            "support": {
+                "source": "https://github.com/bahricanli/corvass/tree/v1.2.2"
+            },
+            "time": "2026-07-16T21:27:59+00:00"
+        },
+        {
+            "name": "bahricanli/corvass-php",
+            "version": "1.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bahricanli/corvass-php.git",
+                "reference": "b1bc99fa27a54dea2b63ce10826a5cdf6735b65f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bahricanli/corvass-php/zipball/b1bc99fa27a54dea2b63ce10826a5cdf6735b65f",
+                "reference": "b1bc99fa27a54dea2b63ce10826a5cdf6735b65f",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^6.0|^7.0",
+                "php": ">=5.6.4"
+            },
+            "require-dev": {
+                "mockery/mockery": "^0.9.5",
+                "phpunit/phpunit": "4.*"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "BahriCanli\\Corvass\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Bahri Meriç Canlı",
+                    "email": "bahri@bahri.info",
+                    "homepage": "https://www.bahri.info",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Hilmi Erdem KEREN",
+                    "email": "erdemkeren@gmail.com",
+                    "homepage": "http://www.erdemkeren.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "A PHP client library for Corvass API",
+            "homepage": "https://github.com/bahricanli/corvass",
+            "support": {
+                "source": "https://github.com/bahricanli/corvass-php/tree/1.1.1"
+            },
+            "time": "2026-12-03T22:16:25+00:00"
         },
         {
             "name": "bahricanli/eyazisma",
@@ -382,6 +491,148 @@
                 "source": "https://github.com/bahricanli/whatsapp-bridge/tree/v1.2.1"
             },
             "time": "2026-08-25T11:58:59+00:00"
+        },
+        {
+            "name": "bmericc/jet-sms",
+            "version": "v2.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bmericc/jet-sms.git",
+                "reference": "5fa1ad4b77baa3ea230db520afbfd997971e3499"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bmericc/jet-sms/zipball/5fa1ad4b77baa3ea230db520afbfd997971e3499",
+                "reference": "5fa1ad4b77baa3ea230db520afbfd997971e3499",
+                "shasum": ""
+            },
+            "require": {
+                "bmericc/jet-sms-php": "^1.0|^2.0.1",
+                "illuminate/notifications": "^5.3|^6.0|^7.0|^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+                "illuminate/queue": "^5.3|^6.0|^7.0|^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+                "illuminate/support": "^5.3|^6.0|^7.0|^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+                "php": "^7.3|^8.0"
+            },
+            "require-dev": {
+                "laravel/framework": "^5.3|^6.0|^7.0|^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+                "mockery/mockery": "^1.6",
+                "phpunit/phpunit": "^9.6|^10.5|^11.5|^12.5"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "NotificationChannels\\JetSms\\JetSmsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "NotificationChannels\\JetSms\\": "src"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "NotificationChannels\\JetSms\\Test\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Hilmi Erdem KEREN",
+                    "email": "erdemkeren@gmail.com",
+                    "homepage": "http://www.erdemkeren.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Bahri Meriç Canlı",
+                    "email": "bahri@bahri.info"
+                }
+            ],
+            "description": "Sends SMS using JetSms API",
+            "homepage": "https://github.com/laravel-notification-channels/jet-sms",
+            "support": {
+                "source": "https://github.com/bmericc/jet-sms/tree/v2.2.0",
+                "issues": "https://github.com/bmericc/jet-sms/issues"
+            },
+            "funding": [
+                {
+                    "type": "github",
+                    "url": "https://github.com/bmericc"
+                }
+            ],
+            "time": "2026-12-02T12:31:33+00:00"
+        },
+        {
+            "name": "bmericc/jet-sms-php",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bmericc/jet-sms-php.git",
+                "reference": "75a0438c9d7ed5702f3c8bef0887aad6b397a2d7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bmericc/jet-sms-php/zipball/75a0438c9d7ed5702f3c8bef0887aad6b397a2d7",
+                "reference": "75a0438c9d7ed5702f3c8bef0887aad6b397a2d7",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "~7.0",
+                "php": "^7.3|^8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9.6|^10.5|^11.5|^12.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "BahriCanli\\JetSms\\": "src"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "BahriCanli\\JetSms\\Test\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Hilmi Erdem KEREN",
+                    "email": "erdemkeren@gmail.com"
+                },
+                {
+                    "name": "Bahri Meriç Canlı",
+                    "email": "bahri@bahri.info"
+                }
+            ],
+            "description": "A PHP client library for jet-sms api",
+            "homepage": "https://github.com/laravel-notification-channels/jet-sms",
+            "support": {
+                "source": "https://github.com/bmericc/jet-sms-php/tree/2.0.1",
+                "issues": "https://github.com/bmericc/jet-sms-php/issues"
+            },
+            "funding": [
+                {
+                    "type": "github",
+                    "url": "https://github.com/bmericc"
+                }
+            ],
+            "time": "2026-12-02T12:25:31+00:00"
         },
         {
             "name": "brick/math",
@@ -2180,16 +2431,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v13.48.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "f0d2a18ff7f856fc4b7a3a902af1829aa1b5c29f"
+                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/f0d2a18ff7f856fc4b7a3a902af1829aa1b5c29f",
-                "reference": "f0d2a18ff7f856fc4b7a3a902af1829aa1b5c29f",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
+                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
                 "shasum": ""
             },
             "require": {
@@ -2409,7 +2660,7 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-16T15:02:24+00:00"
+            "time": "2026-12-22T15:23:42+00:00"
         },
         {
             "name": "laravel/prompts",
@@ -2664,16 +2915,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.1",
+            "version": "2.11.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
+                "reference": "40183ae4b7f5c89f504adce530d2f3925faff961"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/40183ae4b7f5c89f504adce530d2f3925faff961",
+                "reference": "40183ae4b7f5c89f504adce530d2f3925faff961",
                 "shasum": ""
             },
             "require": {
@@ -2763,7 +3014,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T01:44:06+00:00"
+            "time": "2026-12-24T17:52:04+00:00"
         },
         {
             "name": "league/config",
@@ -10378,5 +10629,10 @@
         "php": "^8.4"
     },
     "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.4.25",
+        "ext-intl": "8.4.25",
+        "ext-gd": "8.4.25"
+    },
     "plugin-api-version": "2.9.0"
 }
