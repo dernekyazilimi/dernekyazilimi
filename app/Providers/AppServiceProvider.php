@@ -33,9 +33,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Support\SiteApi::class);
 
         // Messaging channels behind interfaces; "log" writes instead of sending.
-        $this->app->singleton(\App\Contracts\Messaging\SmsSender::class, fn () => config('messaging.sms') === 'log'
-            ? new \App\Support\Messaging\LogSender('sms')
-            : new \App\Support\Messaging\NetgsmSmsSender());
+        $this->app->singleton(\App\Contracts\Messaging\SmsSender::class, function () {
+            return match ($driver = config('messaging.sms')) {
+                'netgsm' => new \App\Support\Messaging\NetgsmSmsSender(),
+                'corvass' => new \App\Support\Messaging\CorvassSmsSender(),
+                'jetsms' => new \App\Support\Messaging\JetSmsSmsSender(),
+                'log' => new \App\Support\Messaging\LogSender('sms'),
+                default => throw new \UnexpectedValueException("Bilinmeyen SMS sağlayıcısı: {$driver}"),
+            };
+        });
         $this->app->singleton(\App\Contracts\Messaging\WhatsAppSender::class, fn () => config('messaging.whatsapp') === 'log'
             ? new \App\Support\Messaging\LogSender('whatsapp')
             : new \App\Support\Messaging\WhatsAppBridgeSender());
